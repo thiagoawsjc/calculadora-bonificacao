@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculadora de Bonificação</title>
+<meta name="claude:search" content="Calculadora de bonificação para vendas de frios e embutidos. Informe caixas vendidas, kg por caixa e preço do kg, e as caixas bonificadas do mesmo item ou de outro item; ela mostra o % bonificado, o preço médio por kg e o valor da bonificação. Visual verde, com busca de produtos por nome ou código.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6b47">
+<meta name="apple-mobile-web-app-title" content="Bonificação">
+<meta name="application-name" content="Bonificação">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --fg:#17211b; --muted:#5d6b62; --line:#d9e0da;
+  --accent:#1f6b47; --accent-fg:#ffffff; --hl:#e4f0e8;
+  --font-display:'Space Grotesk',system-ui,sans-serif; --font-body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101612; --surface:#18211b; --fg:#e8efe9; --muted:#9aa9a0; --line:#2a362e;
+  --accent:#58c28a; --accent-fg:#0c1a11; --hl:#1d2f24; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101612; --surface:#18211b; --fg:#e8efe9; --muted:#9aa9a0; --line:#2a362e;
+  --accent:#58c28a; --accent-fg:#0c1a11; --hl:#1d2f24; color-scheme:dark}
+*{box-sizing:border-box}
+html{font-size:calc(16px * var(--s,1))}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:.875rem;line-height:1.3;
+  padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+h1{font-family:var(--font-display);font-size:1.15rem;margin:0;text-wrap:balance}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fs{display:flex;gap:6px;flex:none}
+.fs button{font:inherit;font-weight:700;min-width:40px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.fs button:active{background:var(--hl)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}
+label{display:grid;gap:3px;font-weight:600;font-size:.72rem;color:var(--muted)}
+input,select{font:inherit;font-size:1rem;color:var(--fg);padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%;min-width:0;font-variant-numeric:tabular-nums}
+select{text-overflow:ellipsis}
+input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
+.tile{background:var(--hl);border-radius:10px;padding:10px 12px;display:grid;gap:2px;align-content:start;min-width:0}
+.tile.wide{grid-column:1 / -1}
+.k{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.big{font-family:var(--font-display);font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.1;font-size:2rem}
+.tile.wide .big{font-size:2.4rem}
+.note{font-size:.75rem;color:var(--muted)}
+.stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}
+.stepper button{font:inherit;font-size:1.5rem;font-weight:700;height:44px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-fg);cursor:pointer;line-height:1}
+.stepper button:active{opacity:.8}
+.stepper input{font-family:var(--font-display);font-size:1.9rem;font-weight:700;text-align:center;color:var(--accent);background:transparent;border:0;padding:0;height:44px}
+dl{margin:0;display:grid}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line);font-size:.85rem;font-variant-numeric:tabular-nums}
+dl div:first-child{border-top:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{font:inherit;font-weight:600;min-height:40px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sub{font-weight:700;font-size:.8rem;color:var(--fg);margin:0}
+[hidden]{display:none!important}
+dt{color:var(--muted)} dd{margin:0;font-weight:600;text-align:right}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+
+</head>
+<body>
+<main>
+  <header>
+    <h1>Calculadora de Bonificação</h1>
+    <div class="fs" role="group" aria-label="Tamanho da letra">
+      <button type="button" id="fmenos" aria-label="Diminuir letra">A−</button>
+      <button type="button" id="fmais" aria-label="Aumentar letra">A+</button>
+      <button type="button" id="ftema" aria-label="Alternar tema claro e escuro">☾</button>
+    </div>
+  </header>
+
+  <section class="hero" aria-live="polite">
+    <div class="tile">
+      <label for="bonus" class="k">Caixas bonificadas</label>
+      <div class="stepper">
+        <button type="button" id="bmenos" aria-label="Menos uma caixa bonificada">−</button>
+        <input id="bonus" type="number" inputmode="numeric" min="0" step="1" value="5">
+        <button type="button" id="bmais" aria-label="Mais uma caixa bonificada">+</button>
+      </div>
+    </div>
+    <div class="tile">
+      <span class="k">% bonificado</span>
+      <span class="big" id="pb">0,00%</span>
+      <span class="note" id="pbnote">do pedido total</span>
+    </div>
+    <div class="tile wide">
+      <span class="k">Preço médio por kg</span>
+      <span class="big" id="pm">R$ 0,00</span>
+      <span class="note" id="desc"></span>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Dados da venda">
+    <label for="busca">Buscar produto<input id="busca" type="search" placeholder="Digite o nome ou o código" autocomplete="off" enterkeyhint="search"></label>
+    <label for="prod">Produto
+      <select id="prod"></select>
+      <span class="note" id="achados" aria-live="polite"></span>
+    </label>
+    <div class="row3">
+      <label for="caixas">Caixas vendidas<input id="caixas" type="number" inputmode="decimal" min="0" step="1" value="100"></label>
+      <label for="kgcx">Kg por caixa<input id="kgcx" type="number" inputmode="decimal" min="0" step="0.01" value="10"></label>
+      <label for="preco">Preço do kg (R$)<input id="preco" type="number" inputmode="decimal" min="0" step="0.01" value="30"></label>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Item bonificado">
+    <p class="sub">Bonificar com</p>
+    <div class="seg" role="group" aria-label="Bonificar com">
+      <button type="button" id="mmesmo" aria-pressed="true">Mesmo item</button>
+      <button type="button" id="moutro" aria-pressed="false">Outro item</button>
+    </div>
+    <div id="outro" class="card" style="padding:0;border:0" hidden>
+      <label for="busca2">Buscar item bonificado<input id="busca2" type="search" placeholder="Digite o nome ou o código" autocomplete="off" enterkeyhint="search"></label>
+      <label for="prod2">Item bonificado
+        <select id="prod2"></select>
+        <span class="note" id="achados2" aria-live="polite"></span>
+      </label>
+      <div class="row2">
+        <label for="kgcx2">Kg por caixa<input id="kgcx2" type="number" inputmode="decimal" min="0" step="0.01" value="10"></label>
+        <label for="preco2">Preço do kg (R$)<input id="preco2" type="number" inputmode="decimal" min="0" step="0.01" value="30"></label>
+      </div>
+      <span class="note">As caixas bonificadas lá em cima passam a ser deste item.</span>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Detalhes">
+    <dl>
+      <div><dt>Kg vendidos</dt><dd id="kgv">0</dd></div>
+      <div id="lnome" hidden><dt>Item bonificado</dt><dd id="nome2"></dd></div>
+      <div><dt>Kg bonificados</dt><dd id="kgb">0</dd></div>
+      <div><dt>Kg total entregue</dt><dd id="kgt">0</dd></div>
+      <div><dt>Valor da venda</dt><dd id="val">R$ 0,00</dd></div>
+      <div><dt>Valor da bonificação</dt><dd id="valb">R$ 0,00</dd></div>
+      <div id="leq" hidden><dt>Equivale a (caixas do item vendido)</dt><dd id="eq">0</dd></div>
+      <div><dt>Preço médio por caixa vendida</dt><dd id="pcx">R$ 0,00</dd></div>
+      <div><dt>Desconto efetivo</dt><dd id="desc2">0,0%</dd></div>
+    </dl>
+  </section>
+</main>
+
+<script>
+const PRODUTOS=[{"c": "39472", "n": "Mortadela Defumada Royal 4kg", "kg": 8.0, "g": "Mortadelas"}, {"c": "39592", "n": "Mortadela Defumada Royal Fatiada 180g", "kg": 2.16, "g": "Mortadelas"}, {"c": "39473", "n": "Mortadela Italiana 5kg", "kg": 10.0, "g": "Mortadelas"}, {"c": "39495", "n": "Mortadela Italiana Fatiada 180g", "kg": 2.16, "g": "Mortadelas"}, {"c": "44176", "n": "Mortadela Italiana Fatiada com Azeitona 180g", "kg": 2.16, "g": "Mortadelas"}, {"c": "990699", "n": "Mortadela Italiana Fatiada com Pimenta Biquinho 180g", "kg": 2.16, "g": "Mortadelas"}, {"c": "44177", "n": "Mortadela Italiana Fatiada com Pistache 180g", "kg": 2.16, "g": "Mortadelas"}, {"c": "39676", "n": "Mortadela Italiana Mini 1kg", "kg": 10.0, "g": "Mortadelas"}, {"c": "39672", "n": "Mortadela Italiana c/ Azeitona", "kg": 5.0, "g": "Mortadelas"}, {"c": "39674", "n": "Mortadela Italiana c/ Pistache", "kg": 5.0, "g": "Mortadelas"}, {"c": "39515", "n": "Mortadela Paulicéia 5kg", "kg": 20.0, "g": "Mortadelas"}, {"c": "39477", "n": "Mortadela Tradicional 1kg", "kg": 12.0, "g": "Mortadelas"}, {"c": "995865", "n": "Mortadela Tradicional 400g", "kg": 12.0, "g": "Mortadelas"}, {"c": "39468", "n": "Mortadela Tradicional 5kg", "kg": 20.0, "g": "Mortadelas"}, {"c": "39494", "n": "Mortadela Tradicional Fatiada 180g", "kg": 2.16, "g": "Mortadelas"}, {"c": "43617", "n": "Presunto Cozido Marba", "kg": 6.8, "g": "Presuntos"}, {"c": "998374", "n": "Presunto Cru Fatiado Eder", "kg": 1.28, "g": "Presuntos"}, {"c": "988915", "n": "Presunto Superior Hans", "kg": 4.0, "g": "Presuntos"}, {"c": "39723", "n": "Presunto TP Alemão Fatiado", "kg": 1.8, "g": "Presuntos"}, {"c": "999852", "n": "Presunto TP Alemão Hans", "kg": 2.05, "g": "Presuntos"}, {"c": "233779", "n": "Peito de Frango Defumado Eder", "kg": 5.15, "g": "Peitos"}, {"c": "44414", "n": "Peito de Peru Defumado", "kg": 5.0, "g": "Peitos"}, {"c": "32383", "n": "Linguiça Calabresa 2,5kg", "kg": 15.0, "g": "Linguiças e paio"}, {"c": "32385", "n": "Linguiça Calabresa 400g", "kg": 4.8, "g": "Linguiças e paio"}, {"c": "32386", "n": "Linguiça Fininha 215g", "kg": 5.16, "g": "Linguiças e paio"}, {"c": "239409", "n": "Linguiça Suína 5kg", "kg": 20.0, "g": "Linguiças e paio"}, {"c": "992555", "n": "Linguiça Suína Cebola/Provolone Hans", "kg": 4.56, "g": "Linguiças e paio"}, {"c": "993571", "n": "Linguiça Suína Gorgonzola Hans", "kg": 4.56, "g": "Linguiças e paio"}, {"c": "992553", "n": "Linguiça Suína Maçã e Canela Hans", "kg": 4.56, "g": "Linguiças e paio"}, {"c": "32388", "n": "Paio 370g", "kg": 8.88, "g": "Linguiças e paio"}, {"c": "39510", "n": "Jerked Beef Dianteiro 1kg", "kg": 30.0, "g": "Jerked beef"}, {"c": "39509", "n": "Jerked Beef Dianteiro 400g", "kg": 10.0, "g": "Jerked beef"}, {"c": "39511", "n": "Jerked Beef Dianteiro 5kg", "kg": 5.0, "g": "Jerked beef"}, {"c": "995267", "n": "Pepperoni Eder Fatiado", "kg": 1.36, "g": "Salames e pepperoni"}, {"c": "999844", "n": "Pepperoni Eder Mini", "kg": 4.29, "g": "Salames e pepperoni"}, {"c": "40205", "n": "Salame TP Italiano Eder Fatiado", "kg": 1.36, "g": "Salames e pepperoni"}, {"c": "999842", "n": "Salame TP Italiano Eder Grosso", "kg": 3.6, "g": "Salames e pepperoni"}, {"c": "999843", "n": "Salame TP Italiano Eder Mini", "kg": 4.29, "g": "Salames e pepperoni"}, {"c": "995265", "n": "Salame Tipo Hamburguês Hans Fatiado", "kg": 1.36, "g": "Salames e pepperoni"}, {"c": "999850", "n": "Salame Tipo Hamburguês Hans Mini", "kg": 4.5075, "g": "Salames e pepperoni"}, {"c": "241319", "n": "Bacon Extra Paleta com Pele", "kg": 14.9025, "g": "Bacon"}, {"c": "999858", "n": "Bacon Extra Pernil Hans", "kg": 4.25, "g": "Bacon"}, {"c": "995572", "n": "Bacon Extra Pernil Porcionado Hans", "kg": 4.56, "g": "Bacon"}, {"c": "997779", "n": "Bacon Manta com Pele", "kg": 14.4945, "g": "Bacon"}, {"c": "233149", "n": "Bacon em Tablet", "kg": 9.798, "g": "Bacon"}, {"c": "995335", "n": "Salsicha Aperitivo Cry 200g", "kg": 2.0, "g": "Salsichas e salsichão"}, {"c": "995334", "n": "Salsicha Cry Viena Hans 200g", "kg": 2.0, "g": "Salsichas e salsichão"}, {"c": "995336", "n": "Salsicha Frankfurt Hans 200g", "kg": 2.0, "g": "Salsichas e salsichão"}, {"c": "995857", "n": "Salsicha Húngara Hans 200g", "kg": 2.0, "g": "Salsichas e salsichão"}, {"c": "995325", "n": "Salsicha Weisswurst Branca Hans 240g", "kg": 1.92, "g": "Salsichas e salsichão"}, {"c": "995337", "n": "Salsicha com Alho Cry Hans 240g", "kg": 1.92, "g": "Salsichas e salsichão"}, {"c": "997663", "n": "Salsichão com Picles Fatiado Hans", "kg": 1.8, "g": "Salsichas e salsichão"}, {"c": "62272", "n": "Salsichão com Picles Hans", "kg": 4.5, "g": "Salsichas e salsichão"}, {"c": "999840", "n": "Costela Defumada Hans", "kg": 9.19, "g": "Lombo, pastrami e outros suínos"}, {"c": "233829", "n": "Costela Salgada Defumada Suína", "kg": 3.9525, "g": "Lombo, pastrami e outros suínos"}, {"c": "999856", "n": "Joelho Defumado Porco Hans", "kg": 3.5, "g": "Lombo, pastrami e outros suínos"}, {"c": "990196", "n": "Kassler Porcionado Hans", "kg": 1.215, "g": "Lombo, pastrami e outros suínos"}, {"c": "995271", "n": "Lombo Canadense Eder Fatiado", "kg": 1.44, "g": "Lombo, pastrami e outros suínos"}, {"c": "997572", "n": "Lombo Condimentado Fatiado Hans", "kg": 1.6, "g": "Lombo, pastrami e outros suínos"}, {"c": "999854", "n": "Lombo Condimentado Hans", "kg": 4.176, "g": "Lombo, pastrami e outros suínos"}, {"c": "27334", "n": "Lombo Tipo Canadense Eder", "kg": 5.544, "g": "Lombo, pastrami e outros suínos"}, {"c": "999853", "n": "Lombo Tipo Canadense Hans", "kg": 3.565, "g": "Lombo, pastrami e outros suínos"}, {"c": "994828", "n": "Pastrami Bovino Hans", "kg": 1.7, "g": "Lombo, pastrami e outros suínos"}, {"c": "993156", "n": "Pastrami Bovino Hans 80g", "kg": 1.44, "g": "Lombo, pastrami e outros suínos"}, {"c": "989973", "n": "Torresmo Suíno de Rolo RF", "kg": 3.5, "g": "Lombo, pastrami e outros suínos"}];
+const $=id=>document.getElementById(id);
+const IDS=['caixas','kgcx','preco','bonus','kgcx2','preco2'];
+const n=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)&&v>0?v:0};
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const kg=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg';
+const pct=(v,d)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
+const fmtKg=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:4});
+
+const norm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function buildSelect(q,sid='prod',aid='achados'){
+  q=norm(q||'').trim();
+  const words=q?q.split(/\s+/):[];
+  const sel=$(sid),keep=sel.value;
+  let count=0;
+  sel.innerHTML='';
+  const o0=document.createElement('option');o0.value='';o0.textContent='Outro (digitar o peso)';sel.appendChild(o0);
+  let g=null,og=null;
+  PRODUTOS.forEach(p=>{
+    if(words.length){const t=norm(p.c+' '+p.n);if(!words.every(w=>t.includes(w)))return}
+    count++;
+    if(p.g!==g){g=p.g;og=document.createElement('optgroup');og.label=g;sel.appendChild(og)}
+    const o=document.createElement('option');o.value=p.c;
+    o.textContent=p.c+' · '+p.n+' · '+fmtKg(p.kg)+' kg';
+    og.appendChild(o);
+  });
+  if(keep&&[...sel.options].some(o=>o.value===keep))sel.value=keep;
+  sel.size=q&&count>0?Math.min(count+1,7):1;
+  $(aid).textContent=q?(count?count+(count===1?' produto encontrado':' produtos encontrados'):'Nenhum produto encontrado'):'';
+}
+function escolher(){
+  const p=PRODUTOS.find(x=>x.c===$('prod').value);
+  if(p)$('kgcx').value=String(p.kg);
+  if($('busca').value){$('busca').value='';buildSelect('')}
+  calc();
+}
+
+function escolher2(){
+  const p=PRODUTOS.find(x=>x.c===$('prod2').value);
+  if(p)$('kgcx2').value=String(p.kg);
+  if($('busca2').value){$('busca2').value='';buildSelect('','prod2','achados2')}
+  calc();
+}
+let modo='mesmo';
+function setModo(m){
+  modo=m==='outro'?'outro':'mesmo';
+  $('mmesmo').setAttribute('aria-pressed',modo==='mesmo');
+  $('moutro').setAttribute('aria-pressed',modo==='outro');
+  $('outro').hidden=modo!=='outro';
+  calc();
+}
+function save(){try{const o={s,t:theme,prod:$('prod').value,prod2:$('prod2').value,modo};IDS.forEach(i=>o[i]=$(i).value);localStorage.setItem('calc-bonificacao',JSON.stringify(o))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem('calc-bonificacao')||'null');if(!o)return;
+  IDS.forEach(i=>{if(typeof o[i]==='string')$(i).value=o[i]});
+  if(typeof o.prod==='string'&&PRODUTOS.some(x=>x.c===o.prod))$('prod').value=o.prod;
+  if(typeof o.prod2==='string'&&PRODUTOS.some(x=>x.c===o.prod2))$('prod2').value=o.prod2;
+  if(o.modo==='outro')modo='outro';
+  if(o.s>=.7&&o.s<=1.5)s=o.s;if(o.t==='light'||o.t==='dark')theme=o.t}catch(e){}}
+
+function calc(){
+  const cx=n('caixas'),k=n('kgcx'),p=n('preco'),b=n('bonus');
+  const outro=modo==='outro';
+  const k2=outro?n('kgcx2'):k, p2=outro?n('preco2'):p;
+  const kgv=cx*k,kgb=b*k2,kgt=kgv+kgb,val=kgv*p,valb=kgb*p2,tot=val+valb;
+  // Desconto = valor bonificado ÷ (valor pago + valor bonificado).
+  // Com o mesmo item isso é igual a caixas bonificadas ÷ caixas totais.
+  const d=tot>0?valb/tot:0;
+  const pm=p*(1-d), pcx=p*k*(1-d);
+  $('pb').textContent=pct(d*100,2);
+  $('pbnote').textContent=outro?'em valor, do pedido total':'do pedido total';
+  $('pm').textContent=brl(pm);
+  $('desc').textContent=!(val>0)?'Preencha os campos abaixo.':
+    outro?`Do item vendido: paga ${brl(val)} e leva ${brl(tot)} em mercadoria`:`${brl(val)} ÷ ${kg(kgt)}`;
+  $('kgv').textContent=kg(kgv);$('kgb').textContent=kg(kgb);$('kgt').textContent=kg(kgt);
+  $('val').textContent=brl(val);$('valb').textContent=brl(valb);$('pcx').textContent=brl(pcx);
+  $('desc2').textContent=pct(d*100,1);
+  const p2o=PRODUTOS.find(x=>x.c===$('prod2').value);
+  $('lnome').hidden=!outro;$('nome2').textContent=p2o?p2o.n:'Outro item';
+  $('leq').hidden=!outro;
+  $('eq').textContent=(k*p>0?valb/(k*p):0).toLocaleString('pt-BR',{maximumFractionDigits:2})+' cx';
+  save();
+}
+
+let s=1,theme=null;
+const efetivo=()=>theme||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+function applyTheme(){
+  if(theme)document.documentElement.setAttribute('data-theme',theme);
+  const dark=efetivo()==='dark';
+  $('ftema').textContent=dark?'☀':'☾';
+  $('ftema').setAttribute('aria-label',dark?'Mudar para tema claro':'Mudar para tema escuro');
+}
+function setS(v){s=Math.min(1.5,Math.max(.7,Math.round(v*10)/10));document.documentElement.style.setProperty('--s',s);save()}
+function step(d){$('bonus').value=Math.max(0,Math.round(n('bonus'))+d);calc()}
+
+buildSelect();
+buildSelect('','prod2','achados2');
+load();
+setModo(modo);
+setS(s);
+applyTheme();
+$('fmais').addEventListener('click',()=>setS(s+.1));
+$('ftema').addEventListener('click',()=>{theme=efetivo()==='dark'?'light':'dark';applyTheme();save()});
+$('fmenos').addEventListener('click',()=>setS(s-.1));
+$('bmais').addEventListener('click',()=>step(1));
+$('bmenos').addEventListener('click',()=>step(-1));
+$('prod').addEventListener('change',escolher);
+$('prod2').addEventListener('change',escolher2);
+$('busca2').addEventListener('input',()=>buildSelect($('busca2').value,'prod2','achados2'));
+$('kgcx2').addEventListener('input',()=>{
+  const p=PRODUTOS.find(x=>x.c===$('prod2').value);
+  if(p&&n('kgcx2')!==p.kg)$('prod2').value='';
+});
+$('mmesmo').addEventListener('click',()=>setModo('mesmo'));
+$('moutro').addEventListener('click',()=>setModo('outro'));
+$('busca').addEventListener('input',()=>buildSelect($('busca').value));
+$('kgcx').addEventListener('input',()=>{
+  const p=PRODUTOS.find(x=>x.c===$('prod').value);
+  if(p&&n('kgcx')!==p.kg)$('prod').value='';
+});
+IDS.forEach(i=>$(i).addEventListener('input',calc));
+calc();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
